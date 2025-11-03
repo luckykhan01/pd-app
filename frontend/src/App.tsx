@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuthStore } from './store/authStore'
 import Layout from './components/Layout'
+import HomePage from './pages/HomePage'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
@@ -16,8 +17,8 @@ function App() {
   return (
     <Router>
       <Routes>
-        <Route path="/" element={<Layout />}>
-          <Route index element={token ? <Navigate to="/dashboard" /> : <Navigate to="/login" />} />
+        <Route path="/" element={<HomePage />} />
+        <Route element={<Layout />}>
           <Route path="login" element={!token ? <Login /> : <Navigate to="/dashboard" />} />
           <Route path="register" element={!token ? <Register /> : <Navigate to="/dashboard" />} />
           <Route path="dashboard" element={token ? <Dashboard /> : <Navigate to="/login" />} />
