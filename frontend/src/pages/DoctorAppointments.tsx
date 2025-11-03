@@ -1,0 +1,175 @@
+import { useState, useEffect } from 'react'
+import { appointmentsApi, AppointmentWithDetails } from '../api/appointments'
+import { useAuthStore } from '../store/authStore'
+
+function DoctorAppointments() {
+  const { user } = useAuthStore()
+  const [appointments, setAppointments] = useState<AppointmentWithDetails[]>([])
+  const [includeCancelled, setIncludeCancelled] = useState(true)
+  const [loading, setLoading] = useState(true)
+  const [selectedAppointment, setSelectedAppointment] = useState<AppointmentWithDetails | null>(null)
+
+  useEffect(() => {
+    if (user?.role === 'doctor') {
+      loadAppointments()
+    }
+  }, [user, includeCancelled])
+
+  const loadAppointments = async () => {
+    try {
+      setLoading(true)
+      const data = await appointmentsApi.getDoctorAppointments(includeCancelled)
+      setAppointments(data)
+    } catch (error) {
+      console.error('Failed to load appointments', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const showHistory = (apt: AppointmentWithDetails) => {
+    setSelectedAppointment(apt)
+  }
+
+  if (user?.role !== 'doctor') {
+    return <div className="p-4">Только для врачей</div>
+  }
+
+  return (
+    <div className="px-4 py-8">
+      <div className="max-w-6xl mx-auto">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-3xl font-bold">Записи пациентов</h1>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={includeCancelled}
+              onChange={(e) => setIncludeCancelled(e.target.checked)}
+            />
+            <span>Показывать отмененные</span>
+          </label>
+        </div>
+
+        {loading ? (
+          <div className="text-center py-8">Загрузка...</div>
+        ) : appointments.length === 0 ? (
+          <div className="bg-white shadow rounded-lg p-6">
+            <p className="text-gray-500">Нет записей</p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {appointments.map((apt) => (
+              <div key={apt.id} className="bg-white shadow rounded-lg p-6">
+                <div className="flex justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-3">
+                      <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
+                        apt.status === 'scheduled' ? 'bg-green-100 text-green-800' :
+                        apt.status === 'cancelled' ? 'bg-red-100 text-red-800' :
+                        apt.status === 'rescheduled' ? 'bg-yellow-100 text-yellow-800' :
+                        'bg-gray-100 text-gray-800'
+                      }`}>
+                        {apt.status === 'scheduled' && 'Запланировано'}
+                        {apt.status === 'cancelled' && 'Отменено'}
+                        {apt.status === 'rescheduled' && 'Перезаписано'}
+                        {apt.status === 'completed' && 'Завершено'}
+                      </span>
+                    </div>
+
+                    <p className="text-lg font-semibold mb-2">
+                      Пациент: {apt.patient.full_name || apt.patient.username}
+                    </p>
+                    <p className="text-sm text-gray-600 mb-1">
+                      Email: {apt.patient.email}
+                    </p>
+                    <p className="text-sm text-gray-600 mb-1">
+                      Дата приема: {new Date(apt.appointment_date).toLocaleString('ru-RU', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                      })}
+                    </p>
+                    {apt.notes && (
+                      <p className="text-sm text-gray-600 mt-2">
+                        Примечание: {apt.notes}
+                      </p>
+                    )}
+                    <p className="text-xs text-gray-400 mt-2">
+                      Создано: {new Date(apt.created_at).toLocaleString('ru-RU')}
+                    </p>
+                  </div>
+
+                  <div>
+                    <button
+                      onClick={() => showHistory(apt)}
+                      className="text-indigo-600 hover:text-indigo-800 text-sm font-medium"
+                    >
+                      История изменений
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Модальное окно истории */}
+        {selectedAppointment && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white p-6 rounded-lg max-w-2xl w-full max-h-[80vh] overflow-y-auto">
+              <h2 className="text-xl font-bold mb-4">
+                История записи пациента {selectedAppointment.patient.full_name}
+              </h2>
+
+              {selectedAppointment.history && selectedAppointment.history.length > 0 ? (
+                <div className="space-y-3">
+                  {selectedAppointment.history.map((hist) => (
+                    <div key={hist.id} className="border-l-4 border-indigo-500 pl-4 py-2">
+                      <p className="font-semibold">
+                        {hist.action === 'created' && '📝 Создана запись'}
+                        {hist.action === 'cancelled' && '❌ Отменена'}
+                        {hist.action === 'rescheduled' && '🔄 Перезаписана'}
+                        {hist.action === 'completed' && '✅ Завершена'}
+                      </p>
+                      {hist.old_status && hist.new_status && (
+                        <p className="text-sm text-gray-600">
+                          Статус: {hist.old_status} → {hist.new_status}
+                        </p>
+                      )}
+                      {hist.old_date && hist.new_date && (
+                        <p className="text-sm text-gray-600">
+                          Дата: {new Date(hist.old_date).toLocaleString('ru-RU')} →{' '}
+                          {new Date(hist.new_date).toLocaleString('ru-RU')}
+                        </p>
+                      )}
+                      {hist.reason && (
+                        <p className="text-sm text-gray-600">Причина: {hist.reason}</p>
+                      )}
+                      <p className="text-xs text-gray-400 mt-1">
+                        {new Date(hist.created_at).toLocaleString('ru-RU')}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-gray-500">Нет истории изменений</p>
+              )}
+
+              <button
+                onClick={() => setSelectedAppointment(null)}
+                className="mt-6 w-full bg-gray-300 px-4 py-2 rounded hover:bg-gray-400"
+              >
+                Закрыть
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export default DoctorAppointments
+
