@@ -321,3 +321,105 @@ def get_appointment_history(
     
     return history
 
+
+@router.put("/{appointment_id}/complete", response_model=schemas.Appointment)
+def complete_appointment(
+    appointment_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user)
+):
+    """Принять пациента (для врача) - меняет статус на COMPLETED"""
+    if current_user.role != models.UserRole.DOCTOR:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Только врачи могут принимать пациентов"
+        )
+    
+    appointment = db.query(models.Appointment).filter(
+        models.Appointment.id == appointment_id,
+        models.Appointment.doctor_id == current_user.id,
+        models.Appointment.status == models.AppointmentStatus.SCHEDULED
+    ).first()
+    
+    if not appointment:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Запись не найдена или уже обработана"
+        )
+    
+    # Проверяем, что время записи уже наступило
+    if appointment.appointment_date > datetime.now():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Время записи еще не наступило"
+        )
+    
+    old_status = appointment.status
+    appointment.status = models.AppointmentStatus.COMPLETED
+    
+    # Добавляем в историю
+    history_entry = models.AppointmentHistory(
+        appointment_id=appointment.id,
+        action="completed",
+        old_status=old_status.value,
+        new_status=appointment.status.value,
+        reason="Врач принял пациента"
+    )
+    db.add(history_entry)
+    db.commit()
+    db.refresh(appointment)
+    
+    return appointment
+
+
+@router.put("/{appointment_id}/no-show", response_model=schemas.Appointment)
+def mark_no_show(
+    appointment_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user)
+):
+    """Отметить пациента как не явившегося (для врача) - меняет статус на NO_SHOW"""
+    if current_user.role != models.UserRole.DOCTOR:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Только врачи могут отмечать неявку"
+        )
+    
+    appointment = db.query(models.Appointment).filter(
+        models.Appointment.id == appointment_id,
+        models.Appointment.doctor_id == current_user.id,
+        models.Appointment.status == models.AppointmentStatus.SCHEDULED
+    ).first()
+    
+    if not appointment:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Запись не найдена или уже обработана"
+        )
+    
+    # Проверяем, что время записи уже наступило
+    if appointment.appointment_date > datetime.now():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Время записи еще не наступило"
+        )
+    
+    old_status = appointment.status
+    appointment.status = models.AppointmentStatus.NO_SHOW
+    
+    # Добавляем в историю
+    history_entry = models.AppointmentHistory(
+        appointment_id=appointment.id,
+        action="no_show",
+        old_status=old_status.value,
+        new_status=appointment.status.value,
+        reason="Пациент не явился"
+    )
+    db.add(history_entry)
+    db.commit()
+    db.refresh(appointment)
+    
+    return appointment
+
+
+

@@ -16,6 +16,7 @@ class AppointmentStatus(str, Enum):
     CANCELLED = "cancelled"
     RESCHEDULED = "rescheduled"
     COMPLETED = "completed"
+    NO_SHOW = "no_show"
 
 
 class AttachmentStatus(str, Enum):
@@ -57,35 +58,6 @@ class UserInDB(UserBase):
 
 
 class User(UserInDB):
-    pass
-
-
-# Item Schemas
-class ItemBase(BaseModel):
-    title: str = Field(..., min_length=1, max_length=200)
-    description: Optional[str] = None
-
-
-class ItemCreate(ItemBase):
-    pass
-
-
-class ItemUpdate(BaseModel):
-    title: Optional[str] = Field(None, min_length=1, max_length=200)
-    description: Optional[str] = None
-
-
-class ItemInDB(ItemBase):
-    id: int
-    owner_id: int
-    created_at: datetime
-    updated_at: Optional[datetime] = None
-    
-    class Config:
-        from_attributes = True
-
-
-class Item(ItemInDB):
     pass
 
 
@@ -178,11 +150,7 @@ class AppointmentWithDetails(AppointmentInDB):
 
 
 class UserResponse(UserInDB):
-    items: List[Item] = []
-
-
-class ItemResponse(ItemInDB):
-    owner: User
+    pass
 
 
 # Attachment Schemas (прикрепление к врачу)

@@ -115,7 +115,8 @@ function Appointments() {
                           {apt.status === 'scheduled' ? 'Запланировано' :
                            apt.status === 'cancelled' ? 'Отменено' :
                            apt.status === 'rescheduled' ? 'Перезаписано' :
-                           apt.status === 'completed' ? 'Завершено' : apt.status}
+                           apt.status === 'completed' ? 'Принят' :
+                           apt.status === 'no_show' ? 'Не явился' : apt.status}
                         </span>
                       </p>
                     </div>

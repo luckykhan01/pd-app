@@ -15,7 +15,8 @@ class AppointmentStatus(str, enum.Enum):
     SCHEDULED = "scheduled"      # Запланировано
     CANCELLED = "cancelled"      # Отменено
     RESCHEDULED = "rescheduled"  # Перезаписано
-    COMPLETED = "completed"      # Завершено
+    COMPLETED = "completed"      # Завершено (принят врачом)
+    NO_SHOW = "no_show"          # Не явился
 
 
 class User(Base):
@@ -32,9 +33,6 @@ class User(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     
-    # Relationships
-    items = relationship("Item", back_populates="owner", cascade="all, delete-orphan")
-    
     # Appointments relationships
     patient_appointments = relationship(
         "Appointment", 
@@ -48,20 +46,6 @@ class User(Base):
         back_populates="doctor",
         cascade="all, delete-orphan"
     )
-
-
-class Item(Base):
-    __tablename__ = "items"
-    
-    id = Column(Integer, primary_key=True, index=True)
-    title = Column(String, index=True, nullable=False)
-    description = Column(Text, nullable=True)
-    owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
-    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
-    
-    # Relationships
-    owner = relationship("User", back_populates="items")
 
 
 class Appointment(Base):

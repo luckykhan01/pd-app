@@ -12,7 +12,7 @@ export interface Appointment {
   doctor_id: number
   patient_id: number
   appointment_date: string
-  status: 'scheduled' | 'cancelled' | 'rescheduled' | 'completed'
+  status: 'scheduled' | 'cancelled' | 'rescheduled' | 'completed' | 'no_show'
   notes: string | null
   created_at: string
 }
@@ -78,6 +78,16 @@ export const appointmentsApi = {
 
   getHistory: async (id: number) => {
     const response = await apiClient.get(`/api/v1/appointments/${id}/history`)
+    return response.data
+  },
+
+  completeAppointment: async (id: number): Promise<Appointment> => {
+    const response = await apiClient.put(`/api/v1/appointments/${id}/complete`)
+    return response.data
+  },
+
+  markNoShow: async (id: number): Promise<Appointment> => {
+    const response = await apiClient.put(`/api/v1/appointments/${id}/no-show`)
     return response.data
   },
 

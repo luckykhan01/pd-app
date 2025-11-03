@@ -31,6 +31,32 @@ function DoctorAppointments() {
     setSelectedAppointment(apt)
   }
 
+  const handleComplete = async (id: number) => {
+    if (!window.confirm('Принять пациента?')) return
+    try {
+      await appointmentsApi.completeAppointment(id)
+      loadAppointments()
+    } catch (error: any) {
+      alert(error.response?.data?.detail || 'Ошибка при принятии пациента')
+    }
+  }
+
+  const handleNoShow = async (id: number) => {
+    if (!window.confirm('Отметить пациента как не явившегося?')) return
+    try {
+      await appointmentsApi.markNoShow(id)
+      loadAppointments()
+    } catch (error: any) {
+      alert(error.response?.data?.detail || 'Ошибка при отметке неявки')
+    }
+  }
+
+  const canAcceptOrMarkNoShow = (apt: AppointmentWithDetails) => {
+    const appointmentTime = new Date(apt.appointment_date)
+    const now = new Date()
+    return apt.status === 'scheduled' && appointmentTime <= now
+  }
+
   const handleExportAppointments = async () => {
     try {
       const blob = await appointmentsApi.exportDoctorAppointments(includeCancelled)
@@ -95,12 +121,15 @@ function DoctorAppointments() {
                         apt.status === 'scheduled' ? 'bg-green-100 text-green-800' :
                         apt.status === 'cancelled' ? 'bg-red-100 text-red-800' :
                         apt.status === 'rescheduled' ? 'bg-yellow-100 text-yellow-800' :
+                        apt.status === 'completed' ? 'bg-blue-100 text-blue-800' :
+                        apt.status === 'no_show' ? 'bg-orange-100 text-orange-800' :
                         'bg-gray-100 text-gray-800'
                       }`}>
                         {apt.status === 'scheduled' && 'Запланировано'}
                         {apt.status === 'cancelled' && 'Отменено'}
                         {apt.status === 'rescheduled' && 'Перезаписано'}
-                        {apt.status === 'completed' && 'Завершено'}
+                        {apt.status === 'completed' && 'Принят'}
+                        {apt.status === 'no_show' && 'Не явился'}
                       </span>
                     </div>
 
@@ -129,7 +158,23 @@ function DoctorAppointments() {
                     </p>
                   </div>
 
-                  <div>
+                  <div className="flex flex-col gap-2">
+                    {canAcceptOrMarkNoShow(apt) && (
+                      <div className="flex gap-2 mb-2">
+                        <button
+                          onClick={() => handleComplete(apt.id)}
+                          className="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
+                        >
+                          Принять
+                        </button>
+                        <button
+                          onClick={() => handleNoShow(apt.id)}
+                          className="px-4 py-2 bg-orange-600 text-white text-sm font-medium rounded-md hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500"
+                        >
+                          Не явился
+                        </button>
+                      </div>
+                    )}
                     <button
                       onClick={() => showHistory(apt)}
                       className="text-indigo-600 hover:text-indigo-800 text-sm font-medium"
@@ -156,10 +201,11 @@ function DoctorAppointments() {
                   {selectedAppointment.history.map((hist) => (
                     <div key={hist.id} className="border-l-4 border-indigo-500 pl-4 py-2">
                       <p className="font-semibold">
-                        {hist.action === 'created' && 'Создана запись'}
-                        {hist.action === 'cancelled' && 'Отменена'}
-                        {hist.action === 'rescheduled' && 'Перезаписана'}
-                        {hist.action === 'completed' && 'Завершена'}
+                        {hist.action === 'created' && '📝 Создана запись'}
+                        {hist.action === 'cancelled' && '❌ Отменена'}
+                        {hist.action === 'rescheduled' && '🔄 Перезаписана'}
+                        {hist.action === 'completed' && '✅ Принят врачом'}
+                        {hist.action === 'no_show' && '⚠️ Не явился'}
                       </p>
                       {hist.old_status && hist.new_status && (
                         <p className="text-sm text-gray-600">

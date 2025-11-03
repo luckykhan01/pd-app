@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .config import settings
 from .database import engine, Base
-from .routers import auth, items, appointments, attachments
+from .routers import auth, appointments, attachments
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
@@ -27,7 +27,6 @@ app.add_middleware(
 
 # Include routers
 app.include_router(auth.router, prefix=settings.api_v1_prefix)
-app.include_router(items.router, prefix=settings.api_v1_prefix)
 app.include_router(appointments.router, prefix=settings.api_v1_prefix)
 app.include_router(attachments.router, prefix=settings.api_v1_prefix)
 
