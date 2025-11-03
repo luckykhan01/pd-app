@@ -87,6 +87,16 @@ export const attachmentsApi = {
     const response = await apiClient.get('/api/v1/auth/users')
     const users = response.data
     return users.filter((user: any) => user.role === 'doctor')
+  },
+
+  exportMyPatients: async (includeDetached: boolean = false): Promise<Blob> => {
+    const response = await apiClient.get(
+      `/api/v1/attachments/my-patients/export?include_detached=${includeDetached}`,
+      {
+        responseType: 'blob'
+      }
+    )
+    return response.data
   }
 }
 

@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 from typing import List
 from datetime import datetime
+import json
 
 from .. import models, schemas, auth
 from ..database import get_db
@@ -118,6 +120,91 @@ async def get_my_attached_patients(
     
     attachments = query.all()
     return attachments
+
+
+@router.get("/my-patients/export")
+async def export_my_patients(
+    include_detached: bool = False,
+    current_user: models.User = Depends(auth.get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """Экспортировать всех прикрепленных пациентов в JSON (для врача)"""
+    if current_user.role != models.UserRole.DOCTOR:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Только врачи могут экспортировать прикрепленных пациентов"
+        )
+    
+    query = db.query(models.PatientAttachment).filter(
+        models.PatientAttachment.doctor_id == current_user.id
+    )
+    
+    if not include_detached:
+        query = query.filter(models.PatientAttachment.status == models.AttachmentStatus.ACTIVE)
+    
+    attachments = query.all()
+    
+    # Формируем данные для экспорта
+    export_data = {
+        "doctor": {
+            "id": current_user.id,
+            "username": current_user.username,
+            "full_name": current_user.full_name,
+            "specialization": current_user.specialization
+        },
+        "export_date": datetime.now().isoformat(),
+        "include_detached": include_detached,
+        "total_patients": len(attachments),
+        "patients": []
+    }
+    
+    for att in attachments:
+        # Получаем пациента
+        patient = db.query(models.User).filter(models.User.id == att.patient_id).first()
+        # Получаем историю
+        history = db.query(models.AttachmentHistory).filter(
+            models.AttachmentHistory.attachment_id == att.id
+        ).order_by(models.AttachmentHistory.created_at.asc()).all()
+        
+        patient_data = {
+            "id": att.id,
+            "patient": {
+                "id": patient.id if patient else None,
+                "username": patient.username if patient else None,
+                "full_name": patient.full_name if patient else None,
+                "email": patient.email if patient else None
+            },
+            "status": att.status.value if att.status else None,
+            "attached_at": att.attached_at.isoformat() if att.attached_at else None,
+            "detached_at": att.detached_at.isoformat() if att.detached_at else None,
+            "notes": att.notes,
+            "history": [
+                {
+                    "id": h.id,
+                    "action": h.action,
+                    "old_doctor_id": h.old_doctor_id,
+                    "new_doctor_id": h.new_doctor_id,
+                    "reason": h.reason,
+                    "created_at": h.created_at.isoformat() if h.created_at else None
+                }
+                for h in history
+            ]
+        }
+        export_data["patients"].append(patient_data)
+    
+    # Конвертируем в JSON
+    json_content = json.dumps(export_data, ensure_ascii=False, indent=2)
+    
+    # Возвращаем как файл для скачивания
+    filename = f"attached_patients_dr_{current_user.username}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+    
+    return Response(
+        content=json_content,
+        media_type="application/json",
+        headers={
+            "Content-Disposition": f"attachment; filename={filename}"
+        }
+    )
 
 
 @router.put("/{attachment_id}/transfer", response_model=schemas.AttachmentWithDetails)

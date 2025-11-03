@@ -1,7 +1,10 @@
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 from datetime import datetime
+import json
+
 from .. import models, schemas, auth
 from ..database import get_db
 
@@ -111,6 +114,96 @@ def get_doctor_appointments(
     
     appointments = query.all()
     return appointments
+
+
+@router.get("/doctor/appointments/export")
+def export_doctor_appointments(
+    include_cancelled: bool = True,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user)
+):
+    """Экспортировать все записи к врачу в JSON (для врача)"""
+    if current_user.role != models.UserRole.DOCTOR:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Только врачи могут экспортировать записи"
+        )
+    
+    query = db.query(models.Appointment).filter(
+        models.Appointment.doctor_id == current_user.id
+    )
+    
+    if not include_cancelled:
+        query = query.filter(
+            models.Appointment.status != models.AppointmentStatus.CANCELLED
+        )
+    
+    appointments = query.all()
+    
+    # Формируем данные для экспорта
+    export_data = {
+        "doctor": {
+            "id": current_user.id,
+            "username": current_user.username,
+            "full_name": current_user.full_name,
+            "specialization": current_user.specialization
+        },
+        "export_date": datetime.now().isoformat(),
+        "include_cancelled": include_cancelled,
+        "total_appointments": len(appointments),
+        "appointments": []
+    }
+    
+    for apt in appointments:
+        # Получаем пациента
+        patient = db.query(models.User).filter(models.User.id == apt.patient_id).first()
+        # Получаем историю
+        history = db.query(models.AppointmentHistory).filter(
+            models.AppointmentHistory.appointment_id == apt.id
+        ).order_by(models.AppointmentHistory.created_at.asc()).all()
+        
+        appointment_data = {
+            "id": apt.id,
+            "patient": {
+                "id": patient.id if patient else None,
+                "username": patient.username if patient else None,
+                "full_name": patient.full_name if patient else None,
+                "email": patient.email if patient else None
+            },
+            "appointment_date": apt.appointment_date.isoformat() if apt.appointment_date else None,
+            "status": apt.status.value if apt.status else None,
+            "notes": apt.notes,
+            "created_at": apt.created_at.isoformat() if apt.created_at else None,
+            "updated_at": apt.updated_at.isoformat() if apt.updated_at else None,
+            "history": [
+                {
+                    "id": h.id,
+                    "action": h.action,
+                    "old_status": h.old_status,
+                    "new_status": h.new_status,
+                    "old_date": h.old_date.isoformat() if h.old_date else None,
+                    "new_date": h.new_date.isoformat() if h.new_date else None,
+                    "reason": h.reason,
+                    "created_at": h.created_at.isoformat() if h.created_at else None
+                }
+                for h in history
+            ]
+        }
+        export_data["appointments"].append(appointment_data)
+    
+    # Конвертируем в JSON
+    json_content = json.dumps(export_data, ensure_ascii=False, indent=2)
+    
+    # Возвращаем как файл для скачивания
+    filename = f"appointments_dr_{current_user.username}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+    
+    return Response(
+        content=json_content,
+        media_type="application/json",
+        headers={
+            "Content-Disposition": f"attachment; filename={filename}"
+        }
+    )
 
 
 @router.put("/{appointment_id}/cancel", response_model=schemas.Appointment)

@@ -44,6 +44,23 @@ function MyPatients() {
     setShowHistory(true)
   }
 
+  const handleExportPatients = async () => {
+    try {
+      const blob = await attachmentsApi.exportMyPatients(includeDetached)
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      const timestamp = new Date().toISOString().split('T')[0].replace(/-/g, '')
+      a.download = `attached_patients_${timestamp}.json`
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(a)
+    } catch (error) {
+      alert('Ошибка при экспорте пациентов')
+    }
+  }
+
   if (loading) {
     return (
       <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
@@ -55,9 +72,9 @@ function MyPatients() {
   return (
     <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
       <div className="px-4 py-6 sm:px-0">
-        <div className="flex justify-between items-center mb-6">
+        <div className="flex justify-between items-center mb-6 flex-wrap gap-4">
           <h1 className="text-3xl font-bold text-gray-900">Мои прикрепленные пациенты</h1>
-          <div className="flex items-center">
+          <div className="flex items-center gap-4">
             <label className="flex items-center">
               <input
                 type="checkbox"
@@ -67,6 +84,15 @@ function MyPatients() {
               />
               <span className="ml-2 text-sm text-gray-700">Показать открепленных пациентов</span>
             </label>
+            <button
+              onClick={handleExportPatients}
+              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
+            >
+              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              Скачать JSON пациентов
+            </button>
           </div>
         </div>
 

@@ -80,5 +80,15 @@ export const appointmentsApi = {
     const response = await apiClient.get(`/api/v1/appointments/${id}/history`)
     return response.data
   },
+
+  exportDoctorAppointments: async (includeCancelled: boolean = true): Promise<Blob> => {
+    const response = await apiClient.get(
+      `/api/v1/appointments/doctor/appointments/export?include_cancelled=${includeCancelled}`,
+      {
+        responseType: 'blob'
+      }
+    )
+    return response.data
+  },
 }
 

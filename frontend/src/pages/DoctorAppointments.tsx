@@ -31,6 +31,23 @@ function DoctorAppointments() {
     setSelectedAppointment(apt)
   }
 
+  const handleExportAppointments = async () => {
+    try {
+      const blob = await appointmentsApi.exportDoctorAppointments(includeCancelled)
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      const timestamp = new Date().toISOString().split('T')[0].replace(/-/g, '')
+      a.download = `appointments_${timestamp}.json`
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(a)
+    } catch (error) {
+      alert('Ошибка при экспорте записей')
+    }
+  }
+
   if (user?.role !== 'doctor') {
     return <div className="p-4">Только для врачей</div>
   }
@@ -38,16 +55,27 @@ function DoctorAppointments() {
   return (
     <div className="px-4 py-8">
       <div className="max-w-6xl mx-auto">
-        <div className="flex justify-between items-center mb-6">
+        <div className="flex justify-between items-center mb-6 flex-wrap gap-4">
           <h1 className="text-3xl font-bold">Записи пациентов</h1>
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={includeCancelled}
-              onChange={(e) => setIncludeCancelled(e.target.checked)}
-            />
-            <span>Показывать отмененные</span>
-          </label>
+          <div className="flex items-center gap-4">
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={includeCancelled}
+                onChange={(e) => setIncludeCancelled(e.target.checked)}
+              />
+              <span>Показывать отмененные</span>
+            </label>
+            <button
+              onClick={handleExportAppointments}
+              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
+            >
+              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              Скачать JSON записей
+            </button>
+          </div>
         </div>
 
         {loading ? (
@@ -128,10 +156,10 @@ function DoctorAppointments() {
                   {selectedAppointment.history.map((hist) => (
                     <div key={hist.id} className="border-l-4 border-indigo-500 pl-4 py-2">
                       <p className="font-semibold">
-                        {hist.action === 'created' && '📝 Создана запись'}
-                        {hist.action === 'cancelled' && '❌ Отменена'}
-                        {hist.action === 'rescheduled' && '🔄 Перезаписана'}
-                        {hist.action === 'completed' && '✅ Завершена'}
+                        {hist.action === 'created' && 'Создана запись'}
+                        {hist.action === 'cancelled' && 'Отменена'}
+                        {hist.action === 'rescheduled' && 'Перезаписана'}
+                        {hist.action === 'completed' && 'Завершена'}
                       </p>
                       {hist.old_status && hist.new_status && (
                         <p className="text-sm text-gray-600">
