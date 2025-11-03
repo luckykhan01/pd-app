@@ -111,7 +111,12 @@ function Appointments() {
                           apt.status === 'scheduled' ? 'text-green-600' :
                           apt.status === 'cancelled' ? 'text-red-600' :
                           'text-yellow-600'
-                        }`}>{apt.status}</span>
+                        }`}>
+                          {apt.status === 'scheduled' ? 'Запланировано' :
+                           apt.status === 'cancelled' ? 'Отменено' :
+                           apt.status === 'rescheduled' ? 'Перезаписано' :
+                           apt.status === 'completed' ? 'Завершено' : apt.status}
+                        </span>
                       </p>
                     </div>
                     {apt.status === 'scheduled' && (

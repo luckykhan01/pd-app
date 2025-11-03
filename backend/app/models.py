@@ -99,3 +99,43 @@ class AppointmentHistory(Base):
     # Relationships
     appointment = relationship("Appointment", back_populates="history")
 
+
+class AttachmentStatus(str, enum.Enum):
+    ACTIVE = "active"           # Активно прикреплен
+    DETACHED = "detached"       # Откреплен
+    TRANSFERRED = "transferred" # Переведен к другому врачу
+
+
+class PatientAttachment(Base):
+    """Прикрепление пациента к врачу (не бронь, а постоянная привязка)"""
+    __tablename__ = "patient_attachments"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    patient_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    doctor_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    status = Column(Enum(AttachmentStatus), default=AttachmentStatus.ACTIVE, nullable=False)
+    attached_at = Column(DateTime(timezone=True), server_default=func.now())
+    detached_at = Column(DateTime(timezone=True), nullable=True)
+    notes = Column(Text, nullable=True)
+    
+    # Relationships
+    patient = relationship("User", foreign_keys=[patient_id])
+    doctor = relationship("User", foreign_keys=[doctor_id])
+    history = relationship("AttachmentHistory", back_populates="attachment", cascade="all, delete-orphan")
+
+
+class AttachmentHistory(Base):
+    """История изменений прикрепления"""
+    __tablename__ = "attachment_history"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    attachment_id = Column(Integer, ForeignKey("patient_attachments.id"), nullable=False)
+    action = Column(String, nullable=False)  # "attached", "detached", "transferred"
+    old_doctor_id = Column(Integer, nullable=True)
+    new_doctor_id = Column(Integer, nullable=True)
+    reason = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    
+    # Relationships
+    attachment = relationship("PatientAttachment", back_populates="history")
+

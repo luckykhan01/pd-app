@@ -18,6 +18,12 @@ class AppointmentStatus(str, Enum):
     COMPLETED = "completed"
 
 
+class AttachmentStatus(str, Enum):
+    ACTIVE = "active"
+    DETACHED = "detached"
+    TRANSFERRED = "transferred"
+
+
 # User Schemas
 class UserBase(BaseModel):
     email: EmailStr
@@ -177,4 +183,59 @@ class UserResponse(UserInDB):
 
 class ItemResponse(ItemInDB):
     owner: User
+
+
+# Attachment Schemas (прикрепление к врачу)
+class AttachmentBase(BaseModel):
+    doctor_id: int
+    notes: Optional[str] = None
+
+
+class AttachmentCreate(AttachmentBase):
+    pass
+
+
+class AttachmentUpdate(BaseModel):
+    doctor_id: Optional[int] = None
+    notes: Optional[str] = None
+    reason: Optional[str] = None
+
+
+class AttachmentInDB(BaseModel):
+    id: int
+    patient_id: int
+    doctor_id: int
+    status: AttachmentStatus
+    attached_at: datetime
+    detached_at: Optional[datetime] = None
+    notes: Optional[str] = None
+    
+    class Config:
+        from_attributes = True
+
+
+class AttachmentHistoryBase(BaseModel):
+    action: str
+    old_doctor_id: Optional[int] = None
+    new_doctor_id: Optional[int] = None
+    reason: Optional[str] = None
+
+
+class AttachmentHistoryResponse(AttachmentHistoryBase):
+    id: int
+    attachment_id: int
+    created_at: datetime
+    
+    class Config:
+        from_attributes = True
+
+
+class AttachmentWithDetails(AttachmentInDB):
+    doctor: DoctorInfo
+    patient: PatientInfo
+    history: List[AttachmentHistoryResponse] = []
+
+
+class Attachment(AttachmentInDB):
+    pass
 

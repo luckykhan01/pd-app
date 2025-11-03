@@ -18,7 +18,7 @@ function Layout() {
             <div className="flex">
               <div className="flex-shrink-0 flex items-center">
                 <Link to="/" className="text-2xl font-bold text-indigo-600">
-                  FastAPI + React
+                  MedLink
                 </Link>
               </div>
               {token && (
@@ -27,23 +27,39 @@ function Layout() {
                     to="/dashboard"
                     className="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium"
                   >
-                    Dashboard
+                    Главная
                   </Link>
                   {user?.role === 'patient' && (
-                    <Link
-                      to="/appointments"
-                      className="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium"
-                    >
-                      Мои записи
-                    </Link>
+                    <>
+                      <Link
+                        to="/appointments"
+                        className="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium"
+                      >
+                        Мои записи
+                      </Link>
+                      <Link
+                        to="/my-attachment"
+                        className="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium"
+                      >
+                        Мой врач
+                      </Link>
+                    </>
                   )}
                   {user?.role === 'doctor' && (
-                    <Link
-                      to="/doctor-appointments"
-                      className="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium"
-                    >
-                      Записи пациентов
-                    </Link>
+                    <>
+                      <Link
+                        to="/doctor-appointments"
+                        className="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium"
+                      >
+                        Записи пациентов
+                      </Link>
+                      <Link
+                        to="/my-patients"
+                        className="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium"
+                      >
+                        Мои пациенты
+                      </Link>
+                    </>
                   )}
                 </div>
               )}
@@ -52,13 +68,13 @@ function Layout() {
               {token ? (
                 <div className="flex items-center space-x-4">
                   <span className="text-sm text-gray-700">
-                    Welcome, <span className="font-medium">{user?.username}</span>
+                    Добро пожаловать, <span className="font-medium">{user?.username}</span>
                   </span>
                   <button
                     onClick={handleLogout}
                     className="bg-indigo-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
                   >
-                    Logout
+                    Выход
                   </button>
                 </div>
               ) : (
@@ -67,13 +83,13 @@ function Layout() {
                     to="/login"
                     className="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium"
                   >
-                    Login
+                    Войти
                   </Link>
                   <Link
                     to="/register"
                     className="bg-indigo-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
                   >
-                    Register
+                    Регистрация
                   </Link>
                 </div>
               )}

@@ -31,7 +31,7 @@ def create_appointment(
     if current_user.role != models.UserRole.PATIENT:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only patients can create appointments"
+            detail="Только пациенты могут создавать записи"
         )
     
     # Проверяем, что врач существует
@@ -43,7 +43,7 @@ def create_appointment(
     if not doctor:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Doctor not found"
+            detail="Врач не найден"
         )
     
     # Создаем запись
@@ -77,7 +77,7 @@ def get_my_appointments(
     if current_user.role != models.UserRole.PATIENT:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only patients can view their appointments"
+            detail="Только пациенты могут просматривать свои записи"
         )
     
     appointments = db.query(models.Appointment).filter(
@@ -97,7 +97,7 @@ def get_doctor_appointments(
     if current_user.role != models.UserRole.DOCTOR:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only doctors can view appointments"
+            detail="Только врачи могут просматривать записи"
         )
     
     query = db.query(models.Appointment).filter(
@@ -129,7 +129,7 @@ def cancel_appointment(
     if not appointment:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Appointment not found"
+            detail="Запись не найдена"
         )
     
     old_status = appointment.status
@@ -166,7 +166,7 @@ def reschedule_appointment(
     if not appointment:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Appointment not found"
+            detail="Запись не найдена"
         )
     
     old_date = appointment.appointment_date
@@ -206,20 +206,20 @@ def get_appointment_history(
     if not appointment:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Appointment not found"
+            detail="Запись не найдена"
         )
     
     # Проверяем права доступа
     if current_user.role == models.UserRole.PATIENT and appointment.patient_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied"
+            detail="Доступ запрещен"
         )
     
     if current_user.role == models.UserRole.DOCTOR and appointment.doctor_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied"
+            detail="Доступ запрещен"
         )
     
     history = db.query(models.AppointmentHistory).filter(
